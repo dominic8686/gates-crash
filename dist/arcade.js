@@ -1,11 +1,12 @@
 'use strict';
-// Arcade cabinet layer: live settings from the local server, the prize wheel after a win,
-// idle reset to the title screen, and remote reload for emergency updates.
+// Arcade cabinet layer for Brax Run: live settings from the local server, the prize wheel behind the Mystery gift,
+// attract mode and idle reset to the start screen, and remote reload for emergency updates.
 // Everything here fails soft: without the server the game still plays normally.
 
 const Arcade = (() => {
   const params = new URLSearchParams(location.search);
   const kiosk = params.has('kiosk');
+  if (kiosk) document.body.classList.add('kiosk');
   let settings = null, version = null, lastInput = Date.now(), wheelOpen = false;
 
   // ---------- settings ----------
@@ -15,8 +16,8 @@ const Arcade = (() => {
       if (!r.ok) return;
       const s = await r.json();
       if (version !== null && s.version !== version) {
-        // Emergency update or forced reload from the secret menu; never cut a live match.
-        if (!match && !wheelOpen) { location.reload(); return; }
+        // Emergency update or forced reload from the secret menu; never cut a live run.
+        if (!Run.playing() && !wheelOpen) { location.reload(); return; }
         pendingReload = true;
       }
       version = s.version; settings = s; apply();
@@ -35,11 +36,8 @@ const Arcade = (() => {
     }
     if (g.lockDifficulty) diff.value = g.defaultDifficulty;
     diff.disabled = !!g.lockDifficulty;
-    document.querySelector('#training').hidden = !!g.hideTraining;
-    document.querySelector('#watch').hidden = !!g.hideWatch;
     const brand = document.querySelector('.brand-home');
     if (brand) { if (g.hideBrandLink || kiosk) { brand.removeAttribute('href'); brand.style.pointerEvents = 'none'; } }
-    for (const a of document.querySelectorAll('.source-photo')) if (kiosk) a.style.display = 'none';
     let banner = document.querySelector('#arcade-banner');
     if (!banner) { banner = document.createElement('div'); banner.id = 'arcade-banner'; document.body.prepend(banner); }
     banner.textContent = settings.message || ''; banner.hidden = !settings.message;
@@ -55,29 +53,20 @@ const Arcade = (() => {
     }
     return false;
   }
-  // ---------- attract mode: CPU demo matches while nobody plays ----------
-  let attract = false, attractTimer = null;
+  // ---------- attract mode: the bot plays a demo run while nobody does ----------
+  let attract = false;
   const attractLabel = document.createElement('div');
   attractLabel.id = 'attract-label'; attractLabel.hidden = true;
   attractLabel.textContent = 'PRESS ANY BUTTON TO PLAY';
   document.body.append(attractLabel);
   function startAttract() {
-    if (match || wheelOpen) return;
-    const ids = Object.keys(roster);
-    const heroes = ids.filter(id => roster[id].team === 'heroes'), bosses = ids.filter(id => roster[id].team === 'bosses');
-    const pick = list => list[Math.floor(Math.random() * list.length)];
-    lineup.player = pick(heroes); lineup.enemy = pick(bosses);
-    const cards = document.querySelectorAll('.arena-card');
-    if (cards.length) cards[Math.floor(Math.random() * cards.length)].click();
-    try { updatePilotLabels(); restartFighters(); } catch {}
-    showSetup('stage', false);
-    attract = true; attractLabel.hidden = false;
-    document.querySelector('#watch').click();
+    if (Run.state() !== 'select' || wheelOpen || staffOpen) return;
+    attract = true; attractLabel.hidden = false; Run.attract(true);
   }
+  // Any input brings back the start screen, with the player's last runner still picked.
   function stopAttract() {
     if (!attract) return;
-    // Reload gives a clean title screen with the player's saved choices.
-    location.reload();
+    attract = false; attractLabel.hidden = true; Run.attract(false); touched();
   }
   function attractInput(e) { if (attract) { e.preventDefault?.(); e.stopImmediatePropagation?.(); stopAttract(); } }
   addEventListener('keydown', attractInput, true);
@@ -92,15 +81,15 @@ const Arcade = (() => {
       if (Date.now() - lastInput > staffLimit) { api('/api/admin/logout', {}).catch(() => {}); closeStaff(); }
       return;
     }
+    const state = Run.state();
+    if (pendingReload && state === 'select' && !wheelOpen) { location.reload(); return; }
     const attractAfter = (settings?.kiosk?.attractSeconds ?? 45) * 1000;
-    if (attractAfter && !match && !wheelOpen && setupPanel.dataset.page === 'player' && Date.now() - lastInput >= attractAfter) { startAttract(); return; }
+    if (attractAfter && state === 'select' && !wheelOpen && Date.now() - lastInput >= attractAfter) { startAttract(); return; }
     const limit = (settings?.kiosk?.idleResetSeconds ?? 90) * 1000;
     if (!limit || Date.now() - lastInput < limit) return;
     if (wheelOpen) { closeWheel(); touched(); return; }
-    // During a match against the CPU nobody is playing: go back to the title screen.
-    if ((match && pilot !== 'cpu') || (!match && setupPanel.dataset.page !== 'player')) {
-      location.reload();
-    }
+    // The player walked away mid-run or left the result on screen: back to the start screen.
+    if (state !== 'select') location.reload();
     touched();
   }
 
@@ -155,18 +144,23 @@ const Arcade = (() => {
     wctx.restore();
   }
 
+  // Called when the player opens the Mystery gift (500 coins). Resolves true if the wheel came up.
   async function onWin() {
-    if (!settings?.wheel?.enabled) return;
+    if (!settings?.wheel?.enabled) return false;
     try {
       const r = await fetch('/api/win', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ difficulty: document.querySelector('#difficulty').value }) });
       const data = await r.json();
-      if (!data.eligible) return;
+      if (!data.eligible) return false;
       token = data.token; prizes = data.prizes;
-    } catch { return; }
+    } catch { return false; }
+    // Let the gift box finish opening before the wheel covers it.
+    await new Promise(done => setTimeout(done, 900));
+    if (Run.state() !== 'over') return false;
     angle = 0; phase = 'ready'; wheelOpen = true; root.classList.remove('has-ticket');
     resultBox.replaceChildren(); hint.textContent = 'Press A, J or Enter to spin the wheel';
     actionButton.textContent = 'SPIN'; actionButton.hidden = false;
     root.hidden = false; drawWheel(); actionButton.focus({ preventScroll: true });
+    return true;
   }
 
   async function spin() {
@@ -196,16 +190,16 @@ const Arcade = (() => {
         const t = Math.min(1, (now - t0) / duration), eased = 1 - Math.pow(1 - t, 4);
         angle = startAngle + (target - startAngle) * eased; drawWheel();
         const slice = Math.floor(((Math.PI * 2 - (angle % (Math.PI * 2))) % (Math.PI * 2)) / seg);
-        if (slice !== lastSlice) { lastSlice = slice; try { sound('swing'); } catch {} }
+        if (slice !== lastSlice) { lastSlice = slice; try { ArcadeAudio.effect('swing'); } catch {} }
         if (t < 1) requestAnimationFrame(frame); else done();
       }
       requestAnimationFrame(frame);
     });
     phase = 'done'; root.classList.add('has-ticket');
-    try { sound(result.prize.noPrize ? 'lose' : 'win'); } catch {}
+    try { ArcadeAudio.effect(result.prize.noPrize ? 'lose' : 'win'); } catch {}
     if (result.prize.noPrize) {
       hint.textContent = 'So close!';
-      resultBox.innerHTML = '<div class="ticket"><b></b>Beat the boss again for another spin.</div>';
+      resultBox.innerHTML = '<div class="ticket"><b></b>Reach 500 coins again for another spin.</div>';
       resultBox.querySelector('b').textContent = result.prize.label;
     } else {
       hint.textContent = 'Show this ticket to a staff member now:';
@@ -224,8 +218,8 @@ const Arcade = (() => {
   function closeWheel() {
     clearTimeout(closeTimer);
     root.hidden = true; wheelOpen = false; phase = 'idle';
-    if (pendingReload) location.reload();
-    document.querySelector('#start')?.focus({ preventScroll: true });
+    if (pendingReload) { location.reload(); return; }
+    Run.toSelect();
   }
 
   actionButton.onclick = () => { if (phase === 'ready') spin(); else if (phase === 'done') closeWheel(); };
@@ -238,27 +232,16 @@ const Arcade = (() => {
   }, true);
   let padWas = false;
   function wheelPad() {
+    if (attract && padActive()) { stopAttract(); padWas = true; return; }
     if (!wheelOpen) { padWas = false; return; }
     const pressed = [...(navigator.getGamepads?.() || [])].some(p => p && [0, 2, 9].some(i => p.buttons[i]?.pressed));
     if (pressed && !padWas && !actionButton.disabled && !actionButton.hidden) actionButton.click();
     padWas = pressed;
   }
 
-  // Hook the game's end-of-match: only a human win against the CPU earns a spin.
-  const originalEnd = window.endMatch;
-  if (typeof originalEnd === 'function') {
-    window.endMatch = function (result) {
-      originalEnd.apply(this, arguments);
-      if (attract) { clearTimeout(attractTimer); attractTimer = setTimeout(() => { attract = false; startAttract(); }, 5000); return; }
-      if (result === 'YOU WIN!' && !training && pilot !== 'cpu') setTimeout(onWin, 2800);
-    };
-  }
-
-  // Keep the cabinet menu from starting a fight underneath the wheel.
-  const originalPoll = window.pollCabinetMenu;
-  if (typeof originalPoll === 'function') {
-    window.pollCabinetMenu = function () { if (wheelOpen) { menuPadReady = false; return; } return originalPoll.apply(this, arguments); };
-  }
+  // The game asks before it reads any input (modal), and when the player opens the Mystery gift (gift).
+  Run.hooks.modal = () => wheelOpen || staffOpen;
+  Run.hooks.gift = onWin;
 
   // Secret menu shortcut on the PC keyboard: Ctrl+Shift+F12.
   addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && e.code === 'F12') location.href = '/admin'; });
@@ -269,7 +252,7 @@ const Arcade = (() => {
   (function loop() { wheelPad(); requestAnimationFrame(loop); })();
 
   // ---------- staff menu from the cabinet (no keyboard needed) ----------
-  // Hold PAUSE/Start for 5 seconds on any menu screen -> on-screen PIN pad -> joystick quick panel.
+  // Hold PAUSE/Start for 5 seconds on the start screen -> on-screen PIN pad -> joystick quick panel.
   const staff = document.createElement('div');
   staff.id = 'cabinet-staff'; staff.hidden = true;
   document.body.append(staff);
@@ -315,7 +298,7 @@ const Arcade = (() => {
   function el(tag, text, onclick) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (onclick) { e.type = 'button'; e.onclick = onclick; } return e; }
 
   async function openStaff() {
-    if (staffOpen || match || wheelOpen) return;
+    if (staffOpen || Run.playing() || wheelOpen) return;
     if (attract) return stopAttract();
     staffOpen = true; staff.hidden = false;
     let status;
@@ -404,19 +387,17 @@ const Arcade = (() => {
     }
     staffPadPrev = now;
   }
-  // Secret: hold PAUSE (key) or Start (gamepad) for 5 seconds while not in a match.
+  // Secret: hold PAUSE (key) or Start (gamepad) for 5 seconds while no run is in progress.
   let holdSince = 0, keyHeld = false;
-  addEventListener('keydown', e => { if (e.code === (bindings?.pause || 'KeyP')) keyHeld = true; });
-  addEventListener('keyup', e => { if (e.code === (bindings?.pause || 'KeyP')) keyHeld = false; });
+  addEventListener('keydown', e => { if (e.code === Run.bindings.pause) keyHeld = true; });
+  addEventListener('keyup', e => { if (e.code === Run.bindings.pause) keyHeld = false; });
   function secretHold() {
     const padStart = [...(navigator.getGamepads?.() || [])].some(p => p && p.buttons[9]?.pressed);
-    const holding = (keyHeld || padStart) && !match && !wheelOpen && !staffOpen;
+    const holding = (keyHeld || padStart) && !Run.playing() && !wheelOpen && !staffOpen;
     if (!holding) { holdSince = 0; return; }
     if (!holdSince) holdSince = performance.now();
     else if (performance.now() - holdSince > 5000) { holdSince = 0; keyHeld = false; openStaff(); }
   }
-  const originalPoll2 = window.pollCabinetMenu;
-  window.pollCabinetMenu = function () { if (staffOpen) { menuPadReady = false; return; } return originalPoll2.apply(this, arguments); };
   (function staffLoop() { staffPad(); secretHold(); requestAnimationFrame(staffLoop); })();
 
   return { fetchSettings, onWin, openStaff };

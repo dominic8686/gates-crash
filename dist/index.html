@@ -1,13 +1,85 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gates Crash</title><style>*{box-sizing:border-box}body{margin:0;background:#075c60;color:#173f43;font-family:Consolas,"Courier New",monospace;background-image:radial-gradient(#0a7173 1px,transparent 1px);background-size:5px 5px}main{max-width:1100px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff5d2}.logo{font-size:clamp(28px,4vw,44px);font-weight:1000;letter-spacing:-2px;text-shadow:3px 3px #00383d}.logo span{color:#ffe479}.tag{font-size:11px;letter-spacing:.12em;margin:4px 0 12px}.badge{background:#fff3c7;color:#164a4b;border:3px outset #fff3c7;padding:7px;font-size:11px;white-space:nowrap}.frame{position:relative;border:6px ridge #e9dfb1;overflow:hidden;box-shadow:8px 8px #00383d;background:#15827d}canvas{width:100%;display:block;aspect-ratio:16/9;touch-action:none;image-rendering:pixelated}.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:#003c3cb8;padding:18px}.panel{max-width:520px;background:#eee4be;border:5px ridge #fff7d6;box-shadow:8px 8px #003b3d;padding:20px 25px}.eyebrow{font-size:11px;letter-spacing:.14em;color:#116d70;font-weight:900}.panel h1{font-size:clamp(28px,5vw,55px);line-height:.9;letter-spacing:-.05em;margin:12px 0;color:#113e46}.panel p{color:#315559;line-height:1.4;font-size:14px}button{cursor:pointer;border:4px outset #fff5c9;background:#f3d669;color:#163e43;font-weight:900;padding:10px 18px;font-size:14px;font-family:inherit}button:active{border-style:inset}.info{display:flex;justify-content:space-between;gap:20px;color:#cce6d5;font-size:12px;line-height:1.5}.info > p{flex:1}.info b{color:#fff4be}.touch{display:flex;justify-content:space-between;gap:5px;margin-top:12px}.touch button{min-width:45px;flex:1;padding:12px 3px;font-size:11px}@media(min-width:800px){.touch{display:none}}@media(max-width:600px){.info{display:block}.badge{display:none}main{padding:10px}.panel{padding:10px}.panel p{font-size:11px}}.setup{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:11px;font-weight:bold;margin:10px 0}.setup select{font:inherit;background:#fff6d2;border:2px inset #fff4c5;color:#164a4b;padding:4px}.setup label{display:flex;align-items:center;gap:5px}.start-buttons{display:flex;gap:8px;justify-content:center}details{margin-top:10px;font-size:11px;color:#164a4b}summary{cursor:pointer;font-weight:bold}.bindings{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:7px 0}.bindings button{font-size:10px;padding:4px;border-width:2px}.menu-button{margin-top:10px;font-size:11px;padding:5px 10px}.gamepad-help{font-size:11px;color:#cce6d5}.panel{max-height:95%;overflow:auto}.panel h1{font-size:clamp(26px,4vw,46px)}.panel p{margin:8px 0}.touch{touch-action:none}.stage-label{display:flex;align-items:center;justify-content:center;gap:12px;font-weight:bold}.stage-label select{font:inherit;background:#fff6d2;color:#163e43;border:3px inset #fff4c5;padding:5px}.panel #stage-description{font-size:13px;margin:6px 0 12px}.panel{max-width:570px}#lab{background:#e8dfb8;margin:12px 0 3px;padding:6px}#lab button{font-size:12px;padding:5px 8px}#lab output{display:inline-block;font-size:12px;padding:5px}canvas:focus{outline:none}@media(max-width:680px){.frame:has(.overlay:not([style*="none"])){display:flex;flex-direction:column}.overlay{position:relative;inset:auto;padding:8px}.panel{max-height:none;width:100%;padding:12px}.panel h1{font-size:24px}.touch{flex-wrap:wrap}.touch button{flex:1 0 15%;min-height:44px}.gamepad-help{line-height:1.55}.frame{box-shadow:4px 4px #00383d}}.start-buttons{flex-wrap:wrap}.mix,#ringside:not([hidden]){display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:12px;color:#fff4ce;font-size:14px}.mix label,#ringside label{display:flex;align-items:center;gap:8px}.mix input{width:90px;accent-color:#ffdc79}#ringside select,#ringside button{font:inherit;padding:5px 8px;background:#fff2c7;color:#15454a}.start-buttons button{padding:9px 12px}@media(max-width:600px){.start-buttons{gap:4px}.start-buttons button{font-size:12px}.mix{gap:10px}}#resume-overlay{position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:4px 4px #143f43}#resume-overlay[hidden]{display:none}</style><link rel="stylesheet" href="match-setup.css"></head><body><main><div class="top"><div><div class="logo">GATES <span>CRASH</span></div><div class="tag">A desktop duel · BUILD 09</div></div><a class="brand-home" href="https://braxtech.net/products/brax3" target="_blank" rel="noopener" aria-label="BraX3 at Braxtech"><img src="assets/brax/wordmark.svg" alt="Brax"><span>BraX3</span></a></div><div class="frame selecting"><canvas tabindex="-1" id="game" width="960" height="540" aria-label="Platform fighting game arena"></canvas><button type="button" id="resume-overlay" hidden>Resume match</button><div class="overlay" id="overlay"><div class="panel" data-page="player"><div class="window-title"><span class="eyebrow">Match setup</span><img src="assets/brax/wordmark.svg" alt="Brax"></div>
- <div class="setup-heading"><nav aria-label="Match setup progress"><span data-progress="player">1 · Combatant</span><span data-progress="enemy">2 · Enemy</span><span data-progress="stage">3 · Arena</span></nav><h1>Choose your combatant</h1></div><p id="menu-hint">Pick a portrait · D-pad to highlight · A, J or Enter to select</p><div class="rosters"><section class="choose-fighter" id="choose-player" aria-label="Your combatant">
- <div class="fighter-heading"><h2>Fighter roster</h2><select class="team-picker" aria-label="Your combatant roster"><option value="heroes">Heroes</option><option value="bosses">Tech bosses</option></select></div>
- <div class="portraits" role="group" aria-label="Your combatant choices"></div>
- <div class="fighter-info"><canvas class="fighter-preview" width="184" height="136" aria-hidden="true"></canvas><div class="nameplate"><strong></strong><span class="affiliation"></span></div><div class="special-line"><span>Special</span> <b class="signature"></b></div><a class="source-photo" target="_blank" rel="noopener" hidden>Founder photo</a></div>
- </section><section class="choose-fighter" id="choose-enemy" aria-label="Your enemy">
- <div class="fighter-heading"><h2>Opponent roster</h2><select class="team-picker" aria-label="Your enemy roster"><option value="heroes">Heroes</option><option value="bosses">Tech bosses</option></select></div>
- <div class="portraits" role="group" aria-label="Your enemy choices"></div>
- <div class="fighter-info"><canvas class="fighter-preview" width="184" height="136" aria-hidden="true"></canvas><div class="nameplate"><strong></strong><span class="affiliation"></span></div><div class="special-line"><span>Special</span> <b class="signature"></b></div><a class="source-photo" target="_blank" rel="noopener" hidden>Founder photo</a></div>
- </section></div>
- <div class="stage-screen"><div id="matchup-recap"></div><div class="stage-gallery" role="group" aria-label="Arena presets"></div><div class="stage-pickers"><label><canvas id="layout-preview" width="136" height="76" aria-hidden="true"></canvas><span>Arena layout<select id="arena" aria-label="Arena layout"></select></span></label>
- <label><canvas id="backdrop-preview" width="136" height="76" aria-hidden="true"></canvas><span>Backdrop<select id="backdrop" aria-label="Backdrop"></select></span></label></div>
- <div class="setup"><label>DIFFICULTY <select id="difficulty"><option value="easy">EASY</option><option value="normal" selected>NORMAL</option><option value="hard">HARD</option></select></label><label><input id="hitboxes" type="checkbox"> SHOW HITBOXES (TRAINING)</label></div></div><div class="start-buttons"><button id="previous-step" type="button">BACK</button><button id="start">START FIGHT</button><button id="watch">WATCH CPU MATCH</button><button id="training">TRAINING</button></div><details><summary>CONTROLS / REMAP</summary><p>Cabinet menu: stick to move, A to choose or adjust, B to go back, Start to fight.</p><p id="rebind-status" aria-live="polite">Select an action, then press a key. Arrow keys, H and period are reserved.</p><div id="bindings" class="bindings"></div><button id="defaults" type="button">RESTORE DEFAULTS</button></details></div></div></div><div class="touch"><button data-action="left">◀</button><button data-action="right">▶</button><button data-action="up">▲</button><button data-action="down">▼</button><button data-action="jump">JUMP</button><button data-action="hit">HIT</button><button data-action="smash">SMASH</button><button data-action="special">SPECIAL</button><button data-action="guard">GUARD</button><button data-action="grab">GRAB</button><button data-action="pause">PAUSE</button></div><div id="ringside" hidden><label>Fighter control <select id="pilot"><option value="player">Play as Player</option><option value="bill">Play as Bill Gates</option><option value="cpu">CPU vs CPU</option></select></label><button id="ringside-pause" type="button">Pause</button></div><div id="lab" hidden><button id="lab-pause">Pause</button> <button id="lab-step">Step 1 frame (.)</button> <button id="lab-reset">Reset</button> <label>Dummy <select id="dummy-percent"><option value="0">0%</option><option value="50">50%</option><option value="100">100%</option><option value="150">150%</option></select></label> <output id="lab-info"></output></div><button id="cabinet-fullscreen" type="button" class="menu-button">FULL SCREEN</button><button id="menu" class="menu-button" type="button">MENU / SETTINGS</button><div class="mix"><label>Music <input id="music-level" type="range" min="0" max="100" value="46"></label><label>Effects <input id="effects-level" type="range" min="0" max="100" value="78"></label></div><div class="info"><p id="control-help"></p><p>Tap jump for a short hop. Tap down while falling to fast-fall or on a shelf to drop through. Up + special recovers. Grab, then press toward or away to throw. Tap shield just before an aerial lands to shorten recovery. H toggles training hitboxes.</p></div><p class="gamepad-help">CONTROLLER: left stick / D-pad move · A jump · X attack · Y smash · B special · LB grab · RT shield · Start pause · Back while paused opens match setup</p></main><script src="arenas.js"></script><script src="audio.js"></script><script src="animation.js"></script><script src="brand-scenery.js"></script><script src="roster-art.js"></script><script src="roster-moves.js?v=9"></script><script src="roster.js"></script><script src="fight.js"></script><script src="cabinet.js"></script><script src="game.js"></script><script src="juice.js"></script><script src="arcade.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brax Run</title>
+<link rel="stylesheet" href="run.css">
+</head>
+<body data-screen="select">
+<main id="cab"><div id="in">
+  <div id="bar">
+    <h1>Brax Run <small>Two minutes, six tech bosses, up to 1,000 Brax Coins. Reach 500 to unlock the Mystery gift.</small></h1>
+    <a class="brand-home" href="https://braxtech.net/products/brax3" target="_blank" rel="noopener" aria-label="BraX3 at Braxtech"><img src="assets/brax/wordmark.svg" alt="Brax"></a>
+    <button id="pz" type="button" disabled>Pause</button>
+  </div>
+  <div id="scr">
+    <canvas id="game" width="1920" height="1080" tabindex="-1" role="img" aria-label="A runner sprints through a neon corridor, collecting Brax Coins and dodging what six tech bosses throw at him">Playable side-scrolling runner</canvas>
+
+    <section id="select" aria-labelledby="select-title">
+      <div class="sel-box">
+        <header>
+          <h2 id="select-title">Choose your runner</h2>
+          <p id="menu-hint">Stick or arrows to choose · A, J or Enter to select · Start to run</p>
+        </header>
+        <div id="heroes" role="group" aria-label="Runners"></div>
+        <div class="sel-info">
+          <canvas id="preview" width="300" height="260" aria-hidden="true"></canvas>
+          <div class="sel-text">
+            <strong id="hero-name"></strong>
+            <span id="hero-team"></span>
+            <p>Jump, slide and dash past six tech bosses. Every hit costs coins, and 500 coins unlock the Mystery gift.</p>
+            <div class="go-row">
+              <button id="start" type="button">Start run</button>
+              <label>Difficulty
+                <select id="difficulty">
+                  <option value="easy">Easy</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div id="villains" role="group" aria-label="The six bosses, in the order you meet them"></div>
+      </div>
+    </section>
+
+    <div id="pause-panel" role="dialog" aria-label="Paused" hidden>
+      <b>Paused</b>
+      <button id="resume" type="button">Resume</button>
+      <button id="quit" type="button">Change runner</button>
+    </div>
+  </div>
+  <div id="deck">
+    <button id="bj" type="button">Jump<span>Space or ↑, twice for double</span></button>
+    <button id="bs" type="button">Slide<span>↓</span></button>
+    <button id="bd" type="button">Dash<span>→</span></button>
+  </div>
+  <div id="mix">
+    <label>Music <input id="music-level" type="range" min="0" max="100" value="46"></label>
+    <label>Effects <input id="effects-level" type="range" min="0" max="100" value="78"></label>
+    <button id="cabinet-fullscreen" type="button">Full screen</button>
+    <span class="pad-help">Controller: A jump · B slide · X dash · Start pause</span>
+  </div>
+</div></main>
+
+<section class="band" id="how">
+  <h2>Three moves and one power-up</h2>
+  <ul>
+    <li><h3>Jump</h3><p>Clears anything on the floor. Press again in the air to cross the wide gaps.</p></li>
+    <li><h3>Slide</h3><p>Ducks under whatever flies at head height.</p></li>
+    <li><h3>Dash</h3><p>Smashes straight through a tower, with a short recharge.</p></li>
+    <li><h3>Ghost mode</h3><p>Grab a BraX3 and nothing can knock coins out of you for five seconds, except a fall.</p></li>
+  </ul>
+  <p class="note">There are no lives. A hit or a fall costs coins and slows you for a moment, then you keep running until the clock stops.</p>
+</section>
+
+<script src="audio.js"></script>
+<script src="roster.js"></script>
+<script src="sprites.js"></script>
+<script src="menu.js"></script>
+<script src="run.js"></script>
+<script src="arcade.js"></script>
+</body>
+</html>

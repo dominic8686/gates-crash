@@ -138,5 +138,19 @@ const ArcadeAudio = (() => {
     tone.onended=()=>{tone.disconnect();envelope.disconnect();};
     tone.start(now);tone.stop(now+length);
   }
-  return {start, sync, effect, levels, countIn};
+  // A short synthesised blip through the effects bus: coins, dashes, alerts. `to` sweeps the pitch.
+  function tone(frequency, length = .08, type = 'square', volume = .05, to) {
+    if (!context || !effects || document.hidden || context.state !== 'running' || voices >= 18) return;
+    const now = context.currentTime, osc = context.createOscillator(), envelope = context.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, now);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, now + length);
+    envelope.gain.setValueAtTime(volume, now);
+    envelope.gain.exponentialRampToValueAtTime(.0001, now + length);
+    osc.connect(envelope); envelope.connect(effectBus);
+    osc.onended = () => { voices--; osc.disconnect(); envelope.disconnect(); };
+    voices++;
+    osc.start(now); osc.stop(now + length);
+  }
+  return {start, sync, effect, levels, countIn, tone};
 })();

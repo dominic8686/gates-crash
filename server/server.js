@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Gates Crash arcade server. Zero dependencies: needs only Node.js 18+.
+// Brax Run arcade server (the cabinet that used to run Gates Crash). Zero dependencies: needs only Node.js 18+.
 // Serves the game from ../dist, runs the prize wheel, and hosts the PIN-protected admin menu.
 // Usage: node server/server.js [--port 8080] [--admin-lan]
 
@@ -31,7 +31,7 @@ fs.mkdirSync(BACKUPS, { recursive: true });
 const DEFAULT_SETTINGS = {
   version: 1,
   message: '',
-  game: { defaultDifficulty: 'normal', lockDifficulty: false, music: 46, effects: 78, hideTraining: true, hideWatch: false, hideBrandLink: true },
+  game: { defaultDifficulty: 'normal', lockDifficulty: false, music: 46, effects: 78, hideBrandLink: true },
   kiosk: { idleResetSeconds: 90, attractSeconds: 45 },
   wheel: {
     enabled: true,
@@ -74,7 +74,7 @@ function cleanSettings(input) {
   s.game = {
     defaultDifficulty: diff(g.defaultDifficulty), lockDifficulty: !!g.lockDifficulty,
     music: clampInt(g.music, 0, 100, 46), effects: clampInt(g.effects, 0, 100, 78),
-    hideTraining: !!g.hideTraining, hideWatch: !!g.hideWatch, hideBrandLink: !!g.hideBrandLink
+    hideBrandLink: !!g.hideBrandLink
   };
   s.kiosk = { idleResetSeconds: clampInt(input.kiosk?.idleResetSeconds, 0, 3600, 90), attractSeconds: clampInt(input.kiosk?.attractSeconds, 0, 3600, 45) };
   const w = input.wheel || {};
@@ -371,7 +371,7 @@ const server = http.createServer((req, res) => {
   handle(req, res).catch(err => { console.error(err); if (!res.headersSent) send(res, 500, { error: 'Server error' }); });
 });
 server.listen(PORT, ADMIN_LAN ? '0.0.0.0' : '127.0.0.1', () => {
-  console.log(`Gates Crash arcade server on http://localhost:${PORT}`);
+  console.log(`Brax Run arcade server on http://localhost:${PORT}`);
   console.log(`Secret menu: http://localhost:${PORT}/admin ${ADMIN_LAN ? '(also open from other devices on the network)' : '(only from this PC; start with --admin-lan to allow phones/laptops)'}`);
   if (!admin) console.log('No admin PIN yet: open the secret menu on this PC to set one.');
 });

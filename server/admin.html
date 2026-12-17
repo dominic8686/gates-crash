@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Gates Crash · Staff menu</title>
+<title>Brax Run · Staff menu</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#1d1219;color:#f6ead2;font:15px/1.45 Consolas,"Courier New",monospace}
 main{max-width:980px;margin:auto;padding:18px}h1{margin:0 0 4px;color:#ffe479}h2{margin:0 0 10px;font-size:18px;color:#ffb3c1}
@@ -14,8 +14,8 @@ td input{width:100%}td input[type=checkbox]{width:auto}td input[type=color]{widt
 .chance{color:#bba7b0;font-size:12px}
 </style></head>
 <body><main>
-<h1>Gates Crash · Staff menu</h1>
-<p class="muted">Changes reach the cabinet within 10 seconds. Matches in progress are never interrupted.</p>
+<h1>Brax Run · Staff menu</h1>
+<p class="muted">Changes reach the cabinet within 10 seconds. A run in progress is never interrupted.</p>
 <p id="flash" aria-live="polite"></p>
 
 <section id="login">
@@ -43,7 +43,7 @@ td input{width:100%}td input[type=checkbox]{width:auto}td input[type=color]{widt
       <label>Minimum difficulty for a spin <select id="wheel-min"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
       <label>Ticket stays on screen (minutes) <input id="ticket-minutes" type="number" min="1" max="60" style="width:70px"></label>
     </div>
-    <p class="muted">Weight sets how often a prize comes up compared to the others. Stock empty = unlimited. At 0 stock a prize leaves the wheel by itself.</p>
+    <p class="muted">A player earns one spin by collecting 500 coins in a run and opening the Mystery gift. Weight sets how often a prize comes up compared to the others. Stock empty = unlimited. At 0 stock a prize leaves the wheel by itself.</p>
     <table><thead><tr><th>Prize</th><th>Weight</th><th>Chance</th><th>Stock</th><th>Colour</th><th>"No prize"</th><th></th></tr></thead><tbody id="prizes"></tbody></table>
     <p><button id="add-prize" class="ghost" type="button">+ ADD PRIZE</button></p>
   </section>
@@ -58,25 +58,23 @@ td input{width:100%}td input[type=checkbox]{width:auto}td input[type=color]{widt
   <section>
     <h2>Game settings</h2>
     <div class="row">
-      <label>Difficulty <select id="difficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+      <label>Difficulty (coins lost per hit: Easy 12, Normal 15, Hard 25) <select id="difficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
       <label><input type="checkbox" id="lock-difficulty"> Players can't change difficulty</label>
     </div>
     <div class="row">
       <label>Music <input id="music" type="range" min="0" max="100"></label>
       <label>Effects <input id="effects" type="range" min="0" max="100"></label>
-      <label>Back to title after idle (seconds, 0 = never) <input id="idle" type="number" min="0" max="3600" style="width:80px"></label>
-      <label>Demo match on the title screen after (seconds, 0 = off) <input id="attract" type="number" min="0" max="3600" style="width:80px"></label>
+      <label>Back to the start screen after idle (seconds, 0 = never) <input id="idle" type="number" min="0" max="3600" style="width:80px"></label>
+      <label>Demo run on the start screen after (seconds, 0 = off) <input id="attract" type="number" min="0" max="3600" style="width:80px"></label>
     </div>
     <div class="row">
-      <label><input type="checkbox" id="hide-training"> Hide TRAINING button</label>
-      <label><input type="checkbox" id="hide-watch"> Hide WATCH CPU MATCH button</label>
       <label><input type="checkbox" id="hide-brand"> Disable website link in the header</label>
     </div>
   </section>
 
   <section>
     <h2>Emergency game update</h2>
-    <p class="muted">Upload a .zip of the game's <b>dist</b> folder. The current game is backed up first, and the cabinet reloads once no match is running.</p>
+    <p class="muted">Upload a .zip of the game's <b>dist</b> folder. The current game is backed up first, and the cabinet reloads once no run is in progress.</p>
     <div class="row"><input type="file" id="zip" accept=".zip"><button id="upload">UPLOAD UPDATE</button></div>
     <p class="row"><button id="git-pull" class="ghost">GET LATEST FROM GITHUB (needs internet)</button></p>
     <h2 style="margin-top:16px">Roll back</h2>
@@ -124,7 +122,7 @@ function fill(){
   $('#wheel-enabled').checked=w.enabled;$('#wheel-min').value=w.minDifficulty;$('#ticket-minutes').value=w.ticketMinutes;
   $('#difficulty').value=g.defaultDifficulty;$('#lock-difficulty').checked=g.lockDifficulty;
   $('#music').value=g.music;$('#effects').value=g.effects;$('#idle').value=s.kiosk.idleResetSeconds;$('#attract').value=s.kiosk.attractSeconds??45;
-  $('#hide-training').checked=g.hideTraining;$('#hide-watch').checked=g.hideWatch;$('#hide-brand').checked=g.hideBrandLink;
+  $('#hide-brand').checked=g.hideBrandLink;
   renderPrizes(w.prizes);
 }
 function renderPrizes(list){
@@ -153,12 +151,12 @@ $('#add-prize').onclick=()=>{const list=readPrizes();list.push({id:'prize'+Date.
 $('#save').onclick=async()=>{
   const s={...settings,message:$('#message').value,
     game:{defaultDifficulty:$('#difficulty').value,lockDifficulty:$('#lock-difficulty').checked,music:+$('#music').value,effects:+$('#effects').value,
-      hideTraining:$('#hide-training').checked,hideWatch:$('#hide-watch').checked,hideBrandLink:$('#hide-brand').checked},
+      hideBrandLink:$('#hide-brand').checked},
     kiosk:{idleResetSeconds:+$('#idle').value,attractSeconds:+$('#attract').value},
     wheel:{enabled:$('#wheel-enabled').checked,minDifficulty:$('#wheel-min').value,ticketMinutes:+$('#ticket-minutes').value,prizes:readPrizes()}};
   try{settings=await api('/api/admin/settings',{method:'POST',body:JSON.stringify(s)});fill();flash('Saved. The cabinet picks it up within 10 seconds.');}catch(e){flash(e.message,false);}
 };
-$('#reload').onclick=async()=>{try{await api('/api/admin/reload',{method:'POST'});flash('The cabinet will reload after the current match.');}catch(e){flash(e.message,false);}};
+$('#reload').onclick=async()=>{try{await api('/api/admin/reload',{method:'POST'});flash('The cabinet will reload after the current run.');}catch(e){flash(e.message,false);}};
 $('#logout').onclick=async()=>{await api('/api/admin/logout',{method:'POST'});location.reload();};
 async function loadTickets(){
   const list=await api('/api/admin/tickets');const body=$('#tickets');body.replaceChildren();
